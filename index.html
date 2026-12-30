@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>우리 동네 학교</title>
+  <meta name="description" content="전국 초·중·고 학교 위치와 급식, 학사일정, 시간표를 한눈에 보는 학부모용 대시보드">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e82127'/%3E%3Cpath d='M16 7 5 13l11 6 11-6-11-6Zm-7 10v5c4 3 10 3 14 0v-5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="leaflet.css?v=9">
+  <link rel="stylesheet" href="markercluster.css?v=9">
+  <link rel="stylesheet" href="style.css?v=9">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="우리 동네 학교 홈">
+        <span class="brand-mark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5 3 10l9 5 9-5-9-5Z"/><path d="M7 12.5V17c3 2.3 7 2.3 10 0v-4.5"/></svg></span>
+        <span class="brand-name"><b>우리 동네</b> 학교</span>
+      </a>
+      <span class="version">v9</span><span class="byline">by darlypapa</span>
+      <nav class="tabs" aria-label="주요 메뉴">
+        <button class="tab on" type="button" data-view="find" aria-current="page">학교 찾기</button>
+        <button class="tab" type="button" data-view="kids">우리 아이 <span class="count" id="kidCount"></span></button>
+        <button class="tab" type="button" data-view="compare">비교 <span class="count" id="cmpCount"></span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- 학교 찾기 -->
+    <section id="view-find">
+      <div class="hero">
+        <div>
+          <p class="eyebrow"><span class="live"></span><span>전국 초·중·고 · <span id="dataDate"></span> 기준</span></p>
+          <h1>우리 아이 학교, <em>한눈에</em></h1>
+        </div>
+        <p class="lead">학교를 고르면 오늘 급식, 다가오는 시험과 방학, 시간표까지 바로 확인할 수 있습니다.</p>
+      </div>
+
+      <div class="filters" role="search">
+        <label class="search">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="학교 이름이나 주소" autocomplete="off" aria-label="학교 이름이나 주소 검색">
+        </label>
+        <select class="select" id="fSido" aria-label="시도"></select>
+        <select class="select" id="fSgg" aria-label="시군구" disabled></select>
+      </div>
+      <div class="filters sub">
+        <div class="chips" id="fLevel" role="group" aria-label="학교급"></div>
+        <select class="select sm" id="fFound" aria-label="설립 구분"><option value="">공립·사립 전체</option><option>공립</option><option>사립</option><option>국립</option></select>
+        <select class="select sm" id="fCoedu" aria-label="남녀공학 구분"><option value="">공학 여부 전체</option><option value="0">남녀공학</option><option value="1">남학교</option><option value="2">여학교</option></select>
+        <select class="select sm" id="fHs" aria-label="고등학교 유형"><option value="">고교 유형 전체</option><option>일반고</option><option>특목고</option><option>자율고</option><option>특성화고</option></select>
+        <button class="btn btn-ghost btn-sm" id="btnReset" type="button">초기화</button>
+      </div>
+
+      <div class="kpis" id="kpis" aria-live="polite"></div>
+
+      <div class="switch" role="group" aria-label="보기 전환">
+        <button type="button" class="on" data-pane="map" aria-pressed="true">지도</button><button type="button" data-pane="list" aria-pressed="false">목록</button>
+      </div>
+
+      <div class="explore" id="explore" data-pane="map">
+        <div class="map-card">
+          <div id="map" aria-label="학교 위치 지도"></div>
+          <p class="map-note" id="mapNote" hidden></p>
+        </div>
+        <div class="list-card">
+          <div class="list-head"><strong id="listTitle"></strong><span class="muted small" id="listSort"></span></div>
+          <ul class="list" id="list"></ul>
+        </div>
+      </div>
+      <p class="notice">가까운 학교가 곧 배정 학교는 아닙니다. 통학구역과 배정은 관할 교육지원청에 확인하세요. 거리는 지도 중심에서 잰 직선거리입니다.</p>
+    </section>
+
+    <!-- 우리 아이 -->
+    <section id="view-kids" hidden>
+      <div class="hero">
+        <div><p class="eyebrow"><span class="live"></span><span id="todayLabel"></span></p><h1>우리 아이 <em>오늘</em></h1></div>
+        <button class="btn btn-ink btn-lg" id="btnAddKid" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>아이 추가</button>
+      </div>
+      <div class="kids" id="kids"></div>
+      <p class="notice">아이 정보는 이 브라우저에만 저장됩니다. 급식과 시간표를 조회할 때 학교 코드, 학년, 반만 NEIS로 전달됩니다.</p>
+    </section>
+
+    <!-- 비교 -->
+    <section id="view-compare" hidden>
+      <div class="hero"><div><p class="eyebrow"><span class="live"></span>최대 4곳</p><h1>관심 학교 <em>비교</em></h1></div></div>
+      <div id="compare"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>학교 정보: 교육부·시도교육청 NEIS(<span id="footDate"></span>) · 학교 위치: 한국교육시설안전원(<span id="footPos"></span>) · 지도: OpenStreetMap</span>
+    <span>참고용 자료입니다. 중요한 일정과 알레르기 정보는 학교에 다시 확인하세요.</span>
+  </footer>
+
+  <!-- 학교 상세 -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="학교 상세" tabindex="-1" hidden></aside>
+
+  <!-- 아이 추가/수정 -->
+  <dialog class="modal" id="dlgKid" aria-labelledby="kidTitle">
+    <form class="modal-body" id="formKid" novalidate>
+      <div class="modal-head"><h2 id="kidTitle">아이 추가</h2><button class="icon-btn" type="button" data-close aria-label="닫기"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <label class="field"><span>별명</span><input id="kidNick" maxlength="12" placeholder="예: 첫째" autocomplete="off"></label>
+      <div class="field"><label for="kidSchool">학교</label>
+        <input id="kidSchool" placeholder="학교 이름 검색" autocomplete="off">
+        <ul class="suggest" id="kidSuggest" hidden></ul>
+      </div>
+      <div class="field"><label for="kidClass">학년·반</label><select class="select" id="kidClass" disabled><option value="">학교를 먼저 골라 주세요</option></select></div>
+      <fieldset class="field"><legend>알레르기 <span class="muted small">급식에서 강조해 표시합니다</span></legend><div class="chips wrap" id="kidAlg"></div></fieldset>
+      <p class="form-error" id="kidError" role="alert" hidden></p>
+      <div class="modal-foot"><button class="btn btn-danger-ghost" type="button" id="kidDelete" hidden>삭제</button><button class="btn btn-primary" type="submit">저장</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="leaflet.js?v=9"></script>
+  <script src="markercluster.js?v=9"></script>
+  <script src="schools.js?v=9"></script>
+  <script src="neis.js?v=9"></script>
+  <script src="app.js?v=9"></script>
+</body>
+</html>

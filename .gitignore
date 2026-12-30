@@ -1,0 +1,16 @@
+# 도구 설정·상태 파일
+.bkit/
+.claude/
+
+# 배포용 압축 파일과 빌드 산출물
+*.zip
+*.apk
+node_modules/
+__pycache__/
+
+# 원본 데이터(스크린샷, CSV, 명세서)는 올리지 않음. 앱은 schools.js만 사용
+data/
+
+# 키·토큰·환경 파일
+.env
+*.key
